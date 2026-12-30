@@ -48,10 +48,12 @@ Submitting Two Sum in Go…
 ### Homebrew (macOS and Linux)
 
 ```sh
-brew install the-happy-programmer/tap/thp
+brew tap the-happy-programmer/tap
+brew install thp
 ```
 
-Update with `brew upgrade thp`.
+You only add the tap once; after that it's `brew upgrade thp` to update and `brew uninstall thp`
+to remove it. To do both in one line: `brew install the-happy-programmer/tap/thp`.
 
 ### Download a binary
 
