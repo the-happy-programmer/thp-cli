@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/the-happy-programmer/thp-cli/internal/api"
 	"github.com/the-happy-programmer/thp-cli/internal/config"
@@ -123,7 +124,7 @@ func newSite(t *testing.T) *site {
 		switch r.URL.Query().Get("status") {
 		case "attempted":
 			p.Status = "attempted"
-			p.LastAttempt = &api.Attempt{Code: "// my earlier try\n", Passed: 3, Total: 5, CreatedAt: "2026-12-27T10:00:00Z"}
+			p.LastAttempt = &api.Attempt{Code: "// my earlier try\n", Passed: 3, Total: 5, CreatedAt: time.Now().Add(-50 * time.Hour).UTC().Format(time.RFC3339)}
 		case "solved":
 			p.Status, p.XP = "solved", 0
 		}
