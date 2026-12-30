@@ -1,0 +1,9 @@
+{
+  "slug": "students-busy-at-a-time",
+  "kind": "algo",
+  "title": "Students Busy at a Time",
+  "language": "go",
+  "file": "solution.go",
+  "url": "http://localhost:3000/algorithms/students-busy-at-a-time",
+  "host": "localhost:3000"
+}
