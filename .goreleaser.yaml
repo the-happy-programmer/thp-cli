@@ -1,0 +1,78 @@
+# Release config: see .github/workflows/release.yml. Check it with `goreleaser check`, try it
+# with `goreleaser release --snapshot --clean` (writes ./dist, publishes nothing).
+version: 2
+project_name: thp
+
+builds:
+  - id: thp
+    main: ./cmd/thp
+    binary: thp
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X github.com/the-happy-programmer/thp-cli/internal/cli.Version={{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - README.md
+
+# Signs and notarizes the macOS binaries with an Apple Developer ID. Runs only when the
+# MACOS_SIGN_P12 secret is set (see .github/workflows/release.yml); otherwise it's skipped.
+notarize:
+  macos:
+    - enabled: '{{ ne (index .Env "MACOS_SIGN_P12") "" }}'
+      ids: [thp]
+      sign:
+        certificate: "{{ .Env.MACOS_SIGN_P12 }}"
+        password: "{{ .Env.MACOS_SIGN_PASSWORD }}"
+      notarize:
+        issuer_id: "{{ .Env.MACOS_NOTARY_ISSUER_ID }}"
+        key_id: "{{ .Env.MACOS_NOTARY_KEY_ID }}"
+        key: "{{ .Env.MACOS_NOTARY_KEY }}"
+        wait: true
+        timeout: 20m
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+homebrew_casks:
+  - name: thp
+    # Pushed over SSH with a deploy key that can write to the tap and nothing else.
+    repository:
+      owner: the-happy-programmer
+      name: homebrew-tap
+      branch: main
+      git:
+        url: git@github.com:the-happy-programmer/homebrew-tap.git
+        private_key: "{{ .Env.HOMEBREW_TAP_DEPLOY_KEY }}"
+    directory: Casks
+    homepage: https://thehappyprogrammer.com/cli
+    description: Solve The Happy Programmer's algorithm challenges and bug hunts from your terminal
+    license: MIT
+    # Until releases are signed and notarized (see `notarize` below), macOS quarantines the
+    # binary. Drop this hook once every release is notarized.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/thp"]
+          end
