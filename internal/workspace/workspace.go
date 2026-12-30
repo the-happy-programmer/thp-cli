@@ -237,7 +237,7 @@ func Readme(p *api.Problem, lang Language) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# %s\n\n", p.Title)
 
-	facts := []string{titleCase(p.Difficulty)}
+	facts := []string{TitleCase(p.Difficulty)}
 	if p.Kind == "bug-hunt" {
 		facts = append(facts, "Bug hunt: the code has exactly one bug, find and fix it")
 	}
@@ -280,7 +280,8 @@ func Readme(p *api.Problem, lang Language) string {
 	return b.String()
 }
 
-func titleCase(s string) string {
+// TitleCase capitalises the first letter: "easy" → "Easy".
+func TitleCase(s string) string {
 	if s == "" {
 		return s
 	}

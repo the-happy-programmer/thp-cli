@@ -141,7 +141,7 @@ func (a *app) startingCode(p *api.Problem, s setupFlags, redo bool) (code, from 
 			useLast = true
 		} else {
 			fmt.Fprintf(a.out, "↻ %s · %s · tried %s, %d/%d tests passed\n",
-				p.Title, titleCase(p.Difficulty), ago(p.LastAttempt.CreatedAt), p.LastAttempt.Passed, p.LastAttempt.Total)
+				p.Title, workspace.TitleCase(p.Difficulty), ago(p.LastAttempt.CreatedAt), p.LastAttempt.Passed, p.LastAttempt.Total)
 		ask:
 			for {
 				answer, err := a.ask("  Start from your last attempt or fresh? [last/fresh] ")
@@ -174,7 +174,7 @@ func (a *app) setUp(cmd *cobra.Command, client *api.Client, p *api.Problem, lang
 	}
 	out := cmd.OutOrStdout()
 
-	head := fmt.Sprintf("%s · %s", p.Title, titleCase(p.Difficulty))
+	head := fmt.Sprintf("%s · %s", p.Title, workspace.TitleCase(p.Difficulty))
 	if p.Kind == "bug-hunt" {
 		head += " · Bug hunt"
 	}
@@ -206,13 +206,6 @@ func (a *app) setUp(cmd *cobra.Command, client *api.Client, p *api.Problem, lang
 
 	a.openEditor(folder.Dir)
 	return nil
-}
-
-func titleCase(s string) string {
-	if s == "" {
-		return s
-	}
-	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 // ago turns an ISO timestamp into "3 days ago".

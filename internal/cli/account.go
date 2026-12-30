@@ -9,7 +9,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/the-happy-programmer/thp-cli/internal/api"
-	"github.com/the-happy-programmer/thp-cli/internal/credentials"
 )
 
 // me is GET /api/cli/me: who the token belongs to.
@@ -84,7 +83,7 @@ func newLogoutCmd(a *app) *cobra.Command {
 				fmt.Fprintf(cmd.ErrOrStderr(), "! Couldn't end the session on the server (%v).\n  You can sign it out from Settings on the website.\n", err)
 			}
 
-			if err := a.store.Delete(client.Host()); err != nil && !errors.Is(err, credentials.ErrNotFound) {
+			if err := a.store.Delete(client.Host()); err != nil {
 				return fmt.Errorf("couldn't remove the saved session: %w", err)
 			}
 			fmt.Fprintln(out, "✓ Logged out")

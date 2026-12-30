@@ -123,7 +123,7 @@ func newSite(t *testing.T) *site {
 		switch r.URL.Query().Get("status") {
 		case "attempted":
 			p.Status = "attempted"
-			p.LastAttempt = &api.Attempt{Code: "// my earlier try\n", Status: "wrong_answer", Passed: 3, Total: 5, CreatedAt: "2026-12-27T10:00:00Z"}
+			p.LastAttempt = &api.Attempt{Code: "// my earlier try\n", Passed: 3, Total: 5, CreatedAt: "2026-12-27T10:00:00Z"}
 		case "solved":
 			p.Status, p.XP = "solved", 0
 		}
@@ -143,8 +143,8 @@ func newSite(t *testing.T) *site {
 		s.mu.Lock()
 		s.lastCode = body.Code
 		s.mu.Unlock()
-		reply(w, api.RunResult{Mode: "run", Status: "wrong_answer", Passed: 0, Total: 1, Results: []api.TestResult{
-			{TestCaseID: 1, Passed: false, Input: "nums = [2,7]\ntarget = 9", ExpectedOutput: "[0,1]", Output: "[]"},
+		reply(w, api.RunResult{Status: "wrong_answer", Passed: 0, Total: 1, Results: []api.TestResult{
+			{Passed: false, Input: "nums = [2,7]\ntarget = 9", ExpectedOutput: "[0,1]", Output: "[]"},
 		}})
 	}))
 	mux.HandleFunc("POST /api/cli/problems/{slug}/submit", authed(func(w http.ResponseWriter, r *http.Request) {
@@ -158,7 +158,7 @@ func newSite(t *testing.T) *site {
 		}
 		ms := 4
 		reply(w, api.SubmitResult{
-			Result:    api.RunResult{Mode: "submit", Status: "accepted", Passed: 12, Total: 12, Runtime: &ms},
+			Result:    api.RunResult{Status: "accepted", Passed: 12, Total: 12, Runtime: &ms},
 			XPAwarded: xp, FirstSolve: first,
 		})
 	}))
@@ -182,7 +182,7 @@ func newSite(t *testing.T) *site {
 		if langs == nil {
 			langs = []string{"go", "python"}
 		}
-		d := api.Daily{Day: "2026-12-29", Solved: solved, Streak: 4, Slug: "valid-anagram", Title: "Valid Anagram", Languages: langs}
+		d := api.Daily{Solved: solved, Streak: 4, Title: "Valid Anagram", Languages: langs}
 		for _, l := range langs {
 			if l == r.URL.Query().Get("lang") {
 				p := withProgress(problem("valid-anagram"))
