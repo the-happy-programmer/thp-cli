@@ -37,7 +37,6 @@ type SampleTest struct {
 // Attempt is the user's latest submission in the requested language.
 type Attempt struct {
 	Code      string `json:"code"`
-	Status    string `json:"status"`
 	Passed    int    `json:"passed"`
 	Total     int    `json:"total"`
 	CreatedAt string `json:"createdAt"`
@@ -49,22 +48,16 @@ type Problem struct {
 	URL             string       `json:"url"`
 	Description     string       `json:"description"`
 	Language        string       `json:"language"`
-	Languages       []string     `json:"languages"`
 	StarterCode     string       `json:"starterCode"`
 	SampleTests     []SampleTest `json:"sampleTests"`
 	HintCount       int          `json:"hintCount"`
 	HintsRevealed   []string     `json:"hintsRevealed"`
 	XPAfterNextHint int          `json:"xpAfterNextHint"`
-	Progress        struct {
-		Attempts int `json:"attempts"`
-		XPEarned int `json:"xpEarned"`
-	} `json:"progress"`
-	LastAttempt *Attempt `json:"lastAttempt"`
+	LastAttempt     *Attempt     `json:"lastAttempt"`
 }
 
 // TestResult mirrors the website's TestResult.
 type TestResult struct {
-	TestCaseID     int    `json:"testCaseId"`
 	Passed         bool   `json:"passed"`
 	Input          string `json:"input,omitempty"`
 	ExpectedOutput string `json:"expectedOutput,omitempty"`
@@ -75,16 +68,14 @@ type TestResult struct {
 
 // RunResult mirrors the website's RunResult.
 type RunResult struct {
-	Mode        string       `json:"mode"`
-	Status      string       `json:"status"`
-	Runtime     *int         `json:"runtime"`
-	MemoryUsage *int         `json:"memoryUsage"`
-	Passed      int          `json:"passed"`
-	Total       int          `json:"total"`
-	Results     []TestResult `json:"results"`
-	Error       string       `json:"error,omitempty"`
-	Stdout      string       `json:"stdout,omitempty"`
-	Stderr      string       `json:"stderr,omitempty"`
+	Status  string       `json:"status"`
+	Runtime *int         `json:"runtime"`
+	Passed  int          `json:"passed"`
+	Total   int          `json:"total"`
+	Results []TestResult `json:"results"`
+	Error   string       `json:"error,omitempty"`
+	Stdout  string       `json:"stdout,omitempty"`
+	Stderr  string       `json:"stderr,omitempty"`
 }
 
 // SubmitResult is a judged submit.
@@ -226,10 +217,8 @@ func (c *Client) RevealHint(ctx context.Context, slug string, index int) (*HintR
 
 // Daily is today's daily challenge for this user's plan.
 type Daily struct {
-	Day       string   `json:"day"` // UTC date, e.g. "2026-12-29"
-	Solved    bool     `json:"solved"`
+	Solved    bool     `json:"solved"` // solved today
 	Streak    int      `json:"streak"`
-	Slug      string   `json:"slug"`
 	Title     string   `json:"title"`
 	Languages []string `json:"languages"`
 	// Problem is nil when the daily has no starter code in the language asked for.
