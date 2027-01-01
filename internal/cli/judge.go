@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -61,6 +62,11 @@ func newSubmitCmd(a *app) *cobra.Command {
 			fmt.Fprintf(out, "Submitting %s in %s…\n", folder.Meta.Title, lang.Label)
 
 			s, err := client.Submit(cmd.Context(), folder.Meta.Slug, folder.Meta.Language, code)
+			var se *api.StatusError
+			if errors.As(err, &se) && se.Status == http.StatusConflict {
+				// Submit gave up waiting on its own first attempt, which the site is still judging.
+				return fmt.Errorf("Your submit is still being judged. See the result at %s", folder.Meta.URL)
+			}
 			if err != nil {
 				return a.friendly(err)
 			}

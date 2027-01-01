@@ -2,10 +2,13 @@ package api
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
 
 // The /api/cli/* endpoints. Shapes are documented in docs/api.md.
@@ -196,13 +199,60 @@ func (c *Client) Run(ctx context.Context, slug, lang, code string) (*RunResult, 
 	return &r, nil
 }
 
-// Submit judges code against every test and records the submission.
+// submitAttempts is how many times Submit sends one submit before giving up. The waits between
+// them are 1, 2 and 4 seconds.
+const submitAttempts = 4
+
+// second is a test seam: tests shorten the waits between submit attempts.
+var second = time.Second
+
+// Submit judges code against every test and records the submission. It sends an
+// Idempotency-Key made for this call, and retries with the same key when the answer got lost
+// (network error, timeout, 502, 504) or the first attempt is still being judged (409): the
+// site then replays the first answer instead of recording a second submission.
 func (c *Client) Submit(ctx context.Context, slug, lang, code string) (*SubmitResult, error) {
-	var r SubmitResult
-	if err := c.JSON(ctx, http.MethodPost, problemPath(slug)+"/submit", codeBody{lang, code}, &r); err != nil {
-		return nil, err
+	path := problemPath(slug) + "/submit"
+	header := http.Header{}
+	header.Set("Idempotency-Key", newIdempotencyKey())
+	wait := second
+	for attempt := 1; ; attempt++ {
+		status, data, err := c.request(ctx, http.MethodPost, path, header, codeBody{lang, code})
+		if attempt < submitAttempts && ctx.Err() == nil && retryable(status, err) {
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(wait):
+			}
+			wait *= 2
+			continue
+		}
+		var r SubmitResult
+		if err := decode(path, status, data, err, &r); err != nil {
+			return nil, err
+		}
+		return &r, nil
 	}
-	return &r, nil
+}
+
+// retryable says whether a submit attempt may be sent again with the same Idempotency-Key.
+func retryable(status int, err error) bool {
+	if err != nil {
+		return true
+	}
+	switch status {
+	case http.StatusConflict, http.StatusBadGateway, http.StatusGatewayTimeout:
+		return true
+	}
+	return false
+}
+
+// newIdempotencyKey returns a random UUID v4.
+func newIdempotencyKey() string {
+	var b [16]byte
+	_, _ = rand.Read(b[:]) // Never fails: crypto/rand crashes the program instead.
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
 }
 
 // RevealHint opens hint number index (0-based). It lowers the XP an unsolved problem pays.

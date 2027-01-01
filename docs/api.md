@@ -146,6 +146,24 @@ Same as `runCode` with `mode: "submit"`: it records the submission, counters and
 The CLI prints "+N XP" when `xpAwarded > 0` and "Solved again" when accepted with `firstSolve: false`.
 Re-solving an already-solved problem pays no XP, as on the website: `xpAwarded: 0, firstSolve: false`.
 
+**`Idempotency-Key` header.** Each `thp submit` sends a new random UUID v4 in `Idempotency-Key`
+(1–255 visible ASCII characters, scoped to the user; optional on the server for now). The CLI
+sends the same key again only when that one submit retries: after a network error or timeout, a
+502 or 504, or a 409. It makes at most 4 attempts, waiting 1, 2 and 4 seconds between them, and
+never reuses a key across runs, since an edited solution would then get a 422. The server
+(mitionjs `idempotency()`, after auth, the rate limit and the in-flight limit) answers:
+
+| Case | Answer |
+|---|---|
+| First request with a key | Judged and recorded as usual |
+| Same key, same body, first one finished | The stored status and body again, with `Idempotent-Replayed: true`. Nothing is recorded twice, so `xpAwarded` and `firstSolve` are the first answer's. 403 and 404 are stored and replayed too; 5xx and 429 are not, so a retry after those runs again. |
+| Same key while the first is still judging | 409 `{ "error": "A request with this Idempotency-Key is still running" }` |
+| Same key, different body | 422 `{ "error": "This Idempotency-Key was used for a different request" }` |
+| Malformed key | 400 `{ "error": "Idempotency-Key must be 1 to 255 visible ASCII characters" }` |
+
+If the last attempt still gets 409, the CLI says the submit is still being judged and points to
+the problem's page on the website. Other errors print `error` as usual.
+
 ### 6. Reveal the next hint (`thp hint`)
 
 `POST /api/cli/problems/:slug/hints`, body `{ "index": 1 }`
