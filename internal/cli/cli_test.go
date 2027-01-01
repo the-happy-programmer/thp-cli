@@ -38,6 +38,8 @@ type site struct {
 	lastCode   string
 	hintsShown []string
 	solved     bool
+	// submitKeys is the Idempotency-Key of every submit, in order.
+	submitKeys []string
 	// dailySolved and dailyLangs shape GET /api/cli/daily.
 	dailySolved bool
 	dailyLangs  []string
@@ -150,6 +152,7 @@ func newSite(t *testing.T) *site {
 	}))
 	mux.HandleFunc("POST /api/cli/problems/{slug}/submit", authed(func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
+		s.submitKeys = append(s.submitKeys, r.Header.Get("Idempotency-Key"))
 		first := !s.solved
 		s.solved = true
 		s.mu.Unlock()
@@ -395,6 +398,9 @@ func TestTestSubmitHint(t *testing.T) {
 	mustContain(t, out, "✓ Accepted · 12/12 tests · 4 ms · +10 XP")
 	out, _ = run(t, a, s, "submit", folder)
 	mustContain(t, out, "Solved again")
+	if len(s.submitKeys) != 2 || len(s.submitKeys[0]) != 36 || s.submitKeys[0] == s.submitKeys[1] {
+		t.Errorf("each submit needs its own Idempotency-Key, got %q", s.submitKeys)
+	}
 
 	// No terminal and no --yes: refuse rather than spend XP silently.
 	if _, err := run(t, a, s, "hint", folder); err == nil || !strings.Contains(err.Error(), "from 10 to 5") {

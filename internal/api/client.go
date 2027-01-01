@@ -62,6 +62,11 @@ func (c *Client) Host() string {
 // Request sends body (if not nil) as JSON and returns the status code and raw response body.
 // It does not treat any status as an error: callers that need the body of a 4xx use this.
 func (c *Client) Request(ctx context.Context, method, path string, body any) (int, []byte, error) {
+	return c.request(ctx, method, path, nil, body)
+}
+
+// request is Request with extra headers, such as Idempotency-Key.
+func (c *Client) request(ctx context.Context, method, path string, header http.Header, body any) (int, []byte, error) {
 	var reader io.Reader
 	if body != nil {
 		encoded, err := json.Marshal(body)
@@ -77,6 +82,9 @@ func (c *Client) Request(ctx context.Context, method, path string, body any) (in
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	for k, v := range header {
+		req.Header[k] = v
 	}
 	req.Header.Set("Accept", "application/json")
 	if c.UserAgent != "" {
@@ -110,6 +118,11 @@ func (c *Client) Request(ctx context.Context, method, path string, body any) (in
 // A 401 becomes ErrUnauthorized; any other non-2xx becomes a *StatusError.
 func (c *Client) JSON(ctx context.Context, method, path string, body, out any) error {
 	status, data, err := c.Request(ctx, method, path, body)
+	return decode(path, status, data, err, out)
+}
+
+// decode turns what Request returned into JSON's result.
+func decode(path string, status int, data []byte, err error, out any) error {
 	if err != nil {
 		return err
 	}
